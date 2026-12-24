@@ -42,6 +42,8 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`agent activity`,
   ],
   SettingsAppearance: [
+    msg("Show optimal reset time"),
+    msg("Reset expiry buffer"),
     msg("Color scheme"),
     msg("Themes"),
     msg({ context: "settings search keyword" })`show usage consumed`,

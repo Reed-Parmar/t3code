@@ -4,7 +4,11 @@ import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contra
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import { ReadAloudSettings } from "@t3tools/contracts/readAloud";
-import { type SidebarProjectGroupingMode, ToolCallVisibility } from "@t3tools/contracts/settings";
+import {
+  type SidebarProjectGroupingMode,
+  ToolCallVisibility,
+  ResetBufferMins,
+} from "@t3tools/contracts/settings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -39,6 +43,7 @@ const PREFERENCES_FALLBACK_KEY = "t3code.preferences.fallback";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export { PullRequestListControls, PullRequestSavedView };
+const isResetBufferMins = Schema.is(ResetBufferMins);
 const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
 const isPullRequestSavedView = Schema.is(PullRequestSavedView);
 
@@ -156,6 +161,8 @@ export interface Preferences {
   readonly codeFontSize?: number | null;
   readonly codeWordBreak?: boolean;
   readonly usageLimitsShowUsed?: boolean;
+  readonly usageLimitsShowResetTiming?: boolean;
+  readonly usageLimitsResetBufferMins?: number;
   readonly mathRenderingEnabled?: boolean;
   /** Unset means on: crash reports are sent unless the user turns them off. */
   readonly crashReportsEnabled?: boolean;
@@ -288,6 +295,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     codeFontSize?: number | null;
     codeWordBreak?: boolean;
     usageLimitsShowUsed?: boolean;
+    usageLimitsShowResetTiming?: boolean;
+    usageLimitsResetBufferMins?: number;
     mathRenderingEnabled?: boolean;
     crashReportsEnabled?: boolean;
     connectionTracesEnabled?: boolean;
@@ -420,6 +429,10 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.codeFontSize = parsed.codeFontSize;
   }
   if (typeof parsed.codeWordBreak === "boolean") preferences.codeWordBreak = parsed.codeWordBreak;
+  if (typeof parsed.usageLimitsShowResetTiming === "boolean")
+    preferences.usageLimitsShowResetTiming = parsed.usageLimitsShowResetTiming;
+  if (isResetBufferMins(parsed.usageLimitsResetBufferMins))
+    preferences.usageLimitsResetBufferMins = parsed.usageLimitsResetBufferMins;
   if (typeof parsed.usageLimitsShowUsed === "boolean")
     preferences.usageLimitsShowUsed = parsed.usageLimitsShowUsed;
   if (typeof parsed.mathRenderingEnabled === "boolean")

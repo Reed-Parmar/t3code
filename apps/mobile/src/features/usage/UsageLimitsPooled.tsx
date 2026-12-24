@@ -1,4 +1,5 @@
-import { usageLimitsShowUsedAtom } from "../../state/preferences";
+import { resetTiming, resetTimingCopy } from "@t3tools/client-runtime/reset-timing";
+import { resetTimingPreferencesAtom, usageLimitsShowUsedAtom } from "../../state/preferences";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -767,6 +768,14 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
     .find((candidate) => candidate.driver === account?.driver)
     ?.windows.find((candidate) => candidate.id === windowId && candidate.kind === windowKind);
   const window = pool?.members.find((member) => member.account.key === accountKey)?.window;
+  const m = useMessages();
+  const preferences = useAtomValue(resetTimingPreferencesAtom);
+  const timing =
+    preferences?.usageLimitsShowResetTiming &&
+    account &&
+    window &&
+    resetTiming(account, window, now, preferences.usageLimitsResetBufferMins);
+  const advice = timing && resetTimingCopy(timing, now, m);
   const evenPace = window ? paceRemainingPercent(window, now) : null;
   const reset = pool?.resets.find((candidate) => candidate.member.account.key === accountKey);
   const [revealed, setRevealed] = useState(false);
@@ -879,6 +888,16 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
                 <Text className="text-sm font-t3-medium text-foreground">
                   <T>Reset credits</T>
                 </Text>
+                {advice ? (
+                  <View className="gap-1">
+                    <Text className="text-sm font-t3-medium text-foreground">{advice.title}</Text>
+                    <Text className="text-sm text-foreground">{advice.advice}</Text>
+                    <Text className="text-sm text-foreground-muted">{advice.note}</Text>
+                    {advice.warning ? (
+                      <Text className="text-sm text-foreground-muted">{advice.warning}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
                 <ResetCredits
                   key={account.key}
                   environmentId={account.redeem.environmentId}

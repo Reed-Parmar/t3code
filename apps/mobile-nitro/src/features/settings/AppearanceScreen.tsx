@@ -1,4 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
+import {
+  resetTimingDescription,
+  resetBufferPresets,
+  customMinutesLabel,
+  parseResetBuffer,
+  resetBufferLabel,
+} from "@t3tools/client-runtime/reset-timing";
+import { prompt } from "../../ui/uikit.ts";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import {
   getMobileThemePreviewColors,
@@ -446,7 +454,7 @@ function FontSizeSliderRow(props: {
   );
 }
 
-function FontMenuRow<Id extends string>(props: {
+function SettingsMenuRow<Id extends string>(props: {
   readonly icon: string;
   readonly label: string;
   readonly choices: ReadonlyArray<FontChoice<Id>>;
@@ -668,14 +676,14 @@ export function AppearanceScreen() {
               valueLabel={m(msg`${{ size: appearance.baseFontSize }} pt`)}
               onChange={(baseFontSize) => void savePreferences({ baseFontSize })}
             />
-            <FontMenuRow
+            <SettingsMenuRow
               icon="textformat"
               label={m(msg({ context: "settings row for the app typeface" })`Font`)}
               choices={FONT_CHOICES}
               selected={typography.fontId}
               onSelect={(fontId) => void savePreferences({ fontId })}
             />
-            <FontMenuRow
+            <SettingsMenuRow
               icon="chevron.left.forwardslash.chevron.right"
               label={m(
                 msg({
@@ -757,6 +765,47 @@ export function AppearanceScreen() {
               value={preferencesLoaded ? preferences.usageLimitsShowUsed : null}
               onChange={(usageLimitsShowUsed) => void savePreferences({ usageLimitsShowUsed })}
             />
+            <ToggleRow
+              title={m(msg("Show optimal reset time"))}
+              description={m(resetTimingDescription)}
+              value={preferencesLoaded ? preferences.usageLimitsShowResetTiming : null}
+              onChange={(usageLimitsShowResetTiming) =>
+                void savePreferences({ usageLimitsShowResetTiming })
+              }
+            />
+            {preferences.usageLimitsShowResetTiming ? (
+              <SettingsMenuRow
+                icon="clock"
+                label={m(resetBufferLabel)}
+                choices={resetBufferPresets.map((item) =>
+                  item.id === "custom"
+                    ? {
+                        ...item,
+                        label: msg`Custom · ${{ minutes: preferences.usageLimitsResetBufferMins }} min`,
+                      }
+                    : item,
+                )}
+                selected={
+                  resetBufferPresets.find(
+                    (item) => item.id === String(preferences.usageLimitsResetBufferMins),
+                  )?.id ?? "custom"
+                }
+                onSelect={async (id) => {
+                  const raw =
+                    id === "custom"
+                      ? await prompt({
+                          title: m(customMinutesLabel),
+                          initialValue: String(preferences.usageLimitsResetBufferMins),
+                          confirmText: m(msg("Save")),
+                        })
+                      : id;
+                  if (raw === undefined) return;
+                  const minutes = parseResetBuffer(raw);
+                  if (minutes !== null)
+                    void savePreferences({ usageLimitsResetBufferMins: minutes });
+                }}
+              />
+            ) : null}
           </GroupedSection>
         </>
       ) : null}

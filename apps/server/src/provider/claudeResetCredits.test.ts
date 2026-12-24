@@ -45,6 +45,7 @@ describe("claudeResetCreditsToContract", () => {
         eligible: true,
         next_grant_id: "weekly_a",
         grants: [
+          grant({ id: "weekly_later", type: "weekly", ends_at: "2027-01-01T00:00:00Z" }),
           grant({ id: "weekly_a", clears: ["seven_day"], ends_at: "2026-12-10T22:00:00Z" }),
           grant({
             id: "fable_a",
@@ -53,24 +54,28 @@ describe("claudeResetCreditsToContract", () => {
             ends_at: "2027-03-09T07:59:00Z",
           }),
           grant({ id: "fable_b", gives_back_weekly: true, type: "weekly" }),
+          grant({ id: "fable_c", type: "fable" }),
           grant({ id: "session_a", type: "session" }),
+          grant({ id: "full_a", type: "full" }),
           grant({ id: "spent", clears: ["seven_day"], resets_left: 0 }),
         ],
       },
       NOW,
     );
     expect(
-      credits?.options?.map(({ creditId, label, availableCount }) => [
+      credits?.options?.map(({ creditId, kind, label, availableCount }) => [
+        kind,
         creditId,
         label,
         availableCount,
       ]),
     ).toEqual([
-      ["session_a", "5-hour reset", 1],
-      ["weekly_a", "Weekly reset", 1],
-      ["fable_a", "Fable reset", 2],
+      ["session", "session_a", "5-hour reset", 1],
+      ["weekly", "weekly_a", "Weekly reset", 2],
+      ["fable", "fable_a", "Fable reset", 3],
+      ["full", "full_a", "Full reset", 1],
     ]);
-    expect(credits).toMatchObject({ availableCount: 4, nextCreditId: "weekly_a" });
+    expect(credits).toMatchObject({ availableCount: 7, nextCreditId: "weekly_a" });
   });
 });
 

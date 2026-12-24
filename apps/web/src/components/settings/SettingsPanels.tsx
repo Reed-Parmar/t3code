@@ -1,3 +1,11 @@
+import {
+  resetTimingDescription,
+  resetBufferPresets,
+  customMinutesLabel,
+  parseResetBuffer,
+  resetBufferLabel,
+} from "@t3tools/client-runtime/reset-timing";
+import { MAX_RESET_BUFFER_MINS } from "@t3tools/contracts/settings";
 import { scopedIdleCompaction } from "@t3tools/client-runtime/provider-advanced";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
@@ -518,6 +526,10 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Environment identification`]
       : []),
     ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
+    ...(settings.usageLimitsShowResetTiming ? [gt`Show optimal reset time`] : []),
+    ...(settings.usageLimitsResetBufferMins !== DEFAULT_UNIFIED_SETTINGS.usageLimitsResetBufferMins
+      ? [messages(resetBufferLabel)]
+      : []),
     ...(settings.usageLimitsShowUsed ? [gt`Show usage consumed`] : []),
     ...(settings.timestampFormat !== DEFAULT_UNIFIED_SETTINGS.timestampFormat
       ? [gt`Time format`]
@@ -732,6 +744,8 @@ export function useSettingsRestore(onRestored?: () => void) {
       mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,
       language: DEFAULT_UNIFIED_SETTINGS.language,
       usageLimitsShowUsed: DEFAULT_UNIFIED_SETTINGS.usageLimitsShowUsed,
+      usageLimitsShowResetTiming: DEFAULT_UNIFIED_SETTINGS.usageLimitsShowResetTiming,
+      usageLimitsResetBufferMins: DEFAULT_UNIFIED_SETTINGS.usageLimitsResetBufferMins,
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
       hostRequestNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.hostRequestNotificationsEnabled,
@@ -871,6 +885,60 @@ function AutoSettleDaysInput({
       }}
       aria-label={gt`Days of inactivity before auto-settle`}
     />
+  );
+}
+
+function ResetBufferControl({
+  minutes,
+  onChange,
+}: {
+  minutes: number;
+  onChange: (minutes: number) => void;
+}) {
+  const m = useMessages();
+  const [custom, setCustom] = useState(false);
+  const preset = resetBufferPresets.find((item) => item.id === String(minutes));
+  const showInput = custom || !preset;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select
+        value={showInput ? "custom" : String(minutes)}
+        onValueChange={(value) => {
+          if (value === null) return;
+          setCustom(value === "custom");
+          if (value !== "custom") onChange(Number(value));
+        }}
+      >
+        <SelectTrigger size="sm" aria-label={m(resetBufferLabel)}>
+          <SelectValue>{m(showInput ? msg("Custom") : preset.label)}</SelectValue>
+        </SelectTrigger>
+        <SelectPopup align="end" alignItemWithTrigger={false}>
+          {resetBufferPresets.map((item) => (
+            <SelectItem key={item.id} value={item.id}>
+              {m(item.label)}
+            </SelectItem>
+          ))}
+        </SelectPopup>
+      </Select>
+      {showInput ? (
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <DraftInput
+            size="sm"
+            className="w-20"
+            type="number"
+            min={0}
+            max={MAX_RESET_BUFFER_MINS}
+            aria-label={m(customMinutesLabel)}
+            value={String(minutes)}
+            onCommit={(raw) => {
+              const value = parseResetBuffer(raw);
+              if (value !== null) onChange(value);
+            }}
+          />
+          {m(customMinutesLabel)}
+        </label>
+      ) : null}
+    </div>
   );
 }
 
@@ -1236,6 +1304,47 @@ export function GeneralSettingsPanel() {
             />
           }
         />
+        <SettingsRow
+          {...setting("usage-limits-reset-timing")}
+          description={m(resetTimingDescription)}
+          resetAction={
+            settings.usageLimitsShowResetTiming ||
+            settings.usageLimitsResetBufferMins !==
+              DEFAULT_UNIFIED_SETTINGS.usageLimitsResetBufferMins ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset to default`}
+                onClick={() =>
+                  updateSettings({
+                    usageLimitsShowResetTiming: DEFAULT_UNIFIED_SETTINGS.usageLimitsShowResetTiming,
+                    usageLimitsResetBufferMins: DEFAULT_UNIFIED_SETTINGS.usageLimitsResetBufferMins,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.usageLimitsShowResetTiming}
+              onCheckedChange={(checked) =>
+                updateSettings({ usageLimitsShowResetTiming: Boolean(checked) })
+              }
+              aria-label={gt`Show optimal reset time`}
+            />
+          }
+        />
+        {settings.usageLimitsShowResetTiming ? (
+          <SettingsRow
+            title={m(resetBufferLabel)}
+            control={
+              <ResetBufferControl
+                minutes={settings.usageLimitsResetBufferMins}
+                onChange={(usageLimitsResetBufferMins) =>
+                  updateSettings({ usageLimitsResetBufferMins })
+                }
+              />
+            }
+          />
+        ) : null}
         <SettingsRow
           {...setting("language")}
           description={<T>System default follows your browser or OS language.</T>}

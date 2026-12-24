@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./reset-timing": "./src/resetTiming.ts",
     "./access-matrix": "./src/accessMatrix.ts",
     "./access-settings": "./src/accessSettings.ts",
     "./scoped-switch": "./src/scopedSwitch.ts",

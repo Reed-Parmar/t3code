@@ -26,6 +26,7 @@ export type ServerProviderUsageWindow = typeof ServerProviderUsageWindow.Type;
 /** One kind of banked reset, such as Claude's weekly reset or its Fable-only reset. */
 export const ServerProviderResetCreditOption = Schema.Struct({
   creditId: TrimmedNonEmptyString,
+  kind: Schema.optional(Schema.Literals(["session", "weekly", "full", "fable"])),
   label: TrimmedNonEmptyString,
   description: TrimmedNonEmptyString,
   availableCount: NonNegativeInt,

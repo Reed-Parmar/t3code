@@ -13,6 +13,7 @@ import {
   usageLimitDisplayPercent,
   type ResetCreditChoice,
 } from "@t3tools/shared/usageLimits";
+import { resetTiming, resetTimingCopy } from "@t3tools/client-runtime/reset-timing";
 import { T, Var, useGT, useMessages, plural, part } from "gt-react";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
@@ -181,6 +182,14 @@ function SegmentPopover({
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
   const timeLeft = paceRemainingPercent(window, now);
   const resetsIn = formatResetsIn(window, now, m, "in");
+  const timingEnabled = useClientSettings((settings) => settings.usageLimitsShowResetTiming);
+  const buffer = useClientSettings((settings) => settings.usageLimitsResetBufferMins);
+  const timing = timingEnabled && resetTiming(account, window, now, buffer);
+  const advice =
+    timing &&
+    resetTimingCopy(timing, now, m, (at) =>
+      formatUpcomingTimestamp(new Date(at).toISOString(), timestampFormat, now, undefined, m),
+    );
   const where =
     account.environments.length > 0
       ? account.environments.map((environment) => environment.label).join(", ")
@@ -253,6 +262,14 @@ function SegmentPopover({
           </Row>
         ) : null}
       </dl>
+      {advice ? (
+        <div className="flex flex-col gap-1 border-t border-border/60 pt-2.5 text-muted-foreground">
+          <span className="font-medium text-foreground">{advice.title}</span>
+          <span className="text-foreground tabular-nums">{advice.advice}</span>
+          <span>{advice.note}</span>
+          {advice.warning ? <span>{advice.warning}</span> : null}
+        </div>
+      ) : null}
       {choices.length > 0 && redeem ? (
         <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2.5 text-muted-foreground">
           {choices.map((choice) => (
