@@ -461,6 +461,12 @@ const SavedTelemetryTier = Schema.Unknown.pipe(
   Schema.withDecodingDefault(Effect.succeed(DEFAULT_TELEMETRY_TIER)),
 );
 
+export const DEFAULT_RESET_BUFFER_MINS = 60;
+export const MAX_RESET_BUFFER_MINS = 1440;
+export const ResetBufferMins = Schema.Int.check(
+  Schema.isBetween({ minimum: 0, maximum: MAX_RESET_BUFFER_MINS }),
+);
+
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
@@ -478,6 +484,12 @@ export const ClientSettingsSchema = Schema.Struct({
   chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed("comfortable" as const))),
   htmlPreviewWidth: HtmlPreviewWidth.pipe(
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
+  ),
+  usageLimitsShowResetTiming: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
+  usageLimitsResetBufferMins: ResetBufferMins.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_RESET_BUFFER_MINS)),
   ),
   usageLimitsShowUsed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   effortDisplay: EffortDisplay.pipe(Schema.withDecodingDefault(Effect.succeed("label" as const))),

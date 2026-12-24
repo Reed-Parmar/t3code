@@ -13,7 +13,12 @@ import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-his
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
 import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
-import { SidebarProjectGroupingMode, ToolCallVisibility } from "@t3tools/contracts/settings";
+import {
+  SidebarProjectGroupingMode,
+  ToolCallVisibility,
+  DEFAULT_RESET_BUFFER_MINS,
+  ResetBufferMins,
+} from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
@@ -310,6 +315,8 @@ const Preferences = Schema.Struct({
   openThreadsAtLastUserMessage: Schema.Boolean,
   /** Fill usage limit bars from 0% to 100% used instead of draining remaining allowance. */
   usageLimitsShowUsed: Schema.Boolean,
+  usageLimitsShowResetTiming: Schema.Boolean,
+  usageLimitsResetBufferMins: ResetBufferMins,
 });
 export type Preferences = typeof Preferences.Type;
 
@@ -369,6 +376,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   resizeImageAttachments: true,
   openThreadsAtLastUserMessage: false,
   usageLimitsShowUsed: false,
+  usageLimitsShowResetTiming: false,
+  usageLimitsResetBufferMins: DEFAULT_RESET_BUFFER_MINS,
 };
 
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
@@ -628,6 +637,15 @@ export function decodePreferences(raw: string | undefined): Preferences {
     openThreadsAtLastUserMessage: boolOr(
       record.openThreadsAtLastUserMessage,
       DEFAULT_PREFERENCES.openThreadsAtLastUserMessage,
+    ),
+    usageLimitsShowResetTiming: boolOr(
+      record.usageLimitsShowResetTiming,
+      DEFAULT_PREFERENCES.usageLimitsShowResetTiming,
+    ),
+    usageLimitsResetBufferMins: fieldOr(
+      ResetBufferMins,
+      record.usageLimitsResetBufferMins,
+      DEFAULT_RESET_BUFFER_MINS,
     ),
     usageLimitsShowUsed: boolOr(
       record.usageLimitsShowUsed,

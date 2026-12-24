@@ -911,6 +911,18 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("usage limits bars direction used remaining quota percent")],
   },
   {
+    id: "usage-limits-reset-timing",
+    title: msg("Show optimal reset time"),
+    to: "/settings/general",
+    searchTerms: [
+      msg("Reset expiry buffer"),
+      msg("Banked reset"),
+      msg("Weekly reset"),
+      "Codex",
+      "Claude",
+    ],
+  },
+  {
     id: "time-format",
     title: msg("Time format"),
     to: "/settings/general",

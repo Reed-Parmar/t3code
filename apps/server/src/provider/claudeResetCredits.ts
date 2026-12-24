@@ -119,7 +119,7 @@ const RESET_KINDS = {
 type ResetKind = keyof typeof RESET_KINDS;
 
 const grantKind = (grant: typeof Grant.Type): ResetKind => {
-  if (grant.gives_back_weekly) return "fable";
+  if (grant.gives_back_weekly || grant.type === "fable") return "fable";
   if (grant.type === "session" || grant.type === "weekly" || grant.type === "full") {
     return grant.type;
   }
@@ -157,12 +157,30 @@ export function claudeResetCreditsToContract(
   const options = (Object.keys(RESET_KINDS) as Array<ResetKind>).flatMap(
     (kind): Array<ServerProviderResetCreditOption> => {
       const grants = byKind.get(kind);
-      const target = grants?.[0];
-      if (!grants || !target) return [];
+      if (!grants?.length) return [];
+      // Each button targets one grant. Keep its expiry and ID together even if the API
+      // returns multiple weekly grants in a different order.
+      const target =
+        kind === "weekly" || kind === "full"
+          ? grants.reduce((first, grant) =>
+              grant.ends_at &&
+              (!first.ends_at || Date.parse(grant.ends_at) < Date.parse(first.ends_at))
+                ? grant
+                : first,
+            )
+          : grants[0]!;
       const optionExpiresAt = expiresAt(target);
       return [
         {
           creditId: target.id,
+          // Older grants can lack a type. Only advertise whole-week coverage when confirmed.
+          kind:
+            kind === "session" ||
+            kind === "fable" ||
+            target.type === kind ||
+            (target.type == null && target.clears?.includes("seven_day"))
+              ? kind
+              : undefined,
           ...RESET_KINDS[kind],
           availableCount: grants.reduce((sum, grant) => sum + grant.resets_left, 0),
           ...(optionExpiresAt ? { expiresAt: optionExpiresAt } : {}),

@@ -1,3 +1,4 @@
+import { resetTiming, resetTimingCopy } from "@t3tools/client-runtime/reset-timing";
 import { useAtomValue } from "@effect/atom-react";
 import { providerClients } from "@t3tools/client-runtime/provider-clients";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -188,6 +189,10 @@ export function UsageAccountScreen() {
     .find((candidate) => candidate.driver === account?.driver)
     ?.windows.find((candidate) => candidate.id === windowId && candidate.kind === windowKind);
   const window = pool?.members.find((member) => member.account.key === accountKey)?.window;
+  const timingEnabled = useAtomValue(preferencesAtom, (p) => p.usageLimitsShowResetTiming);
+  const buffer = useAtomValue(preferencesAtom, (p) => p.usageLimitsResetBufferMins);
+  const timing = timingEnabled && account && window && resetTiming(account, window, now, buffer);
+  const advice = timing && resetTimingCopy(timing, now, m);
   const evenPace = window ? paceRemainingPercent(window, now) : null;
   const reset = pool?.resets.find((candidate) => candidate.member.account.key === accountKey);
 
@@ -290,6 +295,24 @@ export function UsageAccountScreen() {
               <Text fontSize={14} fontWeight="medium" color={theme.foreground}>
                 {m(msg("Reset credits"))}
               </Text>
+              {advice ? (
+                <View layout={{ gap: 4 }}>
+                  <Text fontSize={14} fontWeight="medium" color={theme.foreground}>
+                    {advice.title}
+                  </Text>
+                  <Text fontSize={14} color={theme.foreground} numberOfLines={0}>
+                    {advice.advice}
+                  </Text>
+                  <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+                    {advice.note}
+                  </Text>
+                  {advice.warning ? (
+                    <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+                      {advice.warning}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
               <ResetCredits
                 key={account.key}
                 environmentId={account.redeem.environmentId}
